@@ -4,10 +4,10 @@
   --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --color-brand-green: #0e4d28;
-  --color-brand-green-dark: #0a3a1e;
+  --color-brand-green-dark: #072814;
   --color-brand-green-light: #166534;
   --color-brand-gold: #c8a23c;
-  --color-surface: #f5f5f2;
+  --color-surface: #f5f4f0;
 }
 
 @layer base {
@@ -25,21 +25,57 @@
 }
 
 .hero-grid-bg {
-  background-color: #0e4d28;
+  background-color: #092e18;
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-
-.studio-wood-bg {
-  background-color: #f3f2ee;
-  background-image: radial-gradient(rgba(14, 77, 40, 0.04) 1px, transparent 0);
-  background-size: 16px 16px;
+    radial-gradient(ellipse 80% 70% at 75% 30%, rgba(200, 162, 60, 0.12), transparent 65%),
+    radial-gradient(ellipse 60% 80% at 15% 80%, rgba(16, 102, 52, 0.45), transparent 60%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes float3d {
+  0%,
+  100% {
+    transform: perspective(1100px) rotateX(2deg) rotateY(-3deg) translateY(0px);
+  }
+  50% {
+    transform: perspective(1100px) rotateX(-2deg) rotateY(3deg) translateY(-6px);
+  }
+}
+
+@keyframes heroOrbitA {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(-2.5deg);
+  }
+}
+
+@keyframes heroOrbitB {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(2deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(3.5deg);
+  }
+}
+
+@keyframes heroOrbitC {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(5deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(6.5deg);
+  }
 }
 
 /* Hide scrollbar on horizontal category strip while keeping scrollability */

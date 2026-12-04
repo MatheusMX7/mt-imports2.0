@@ -1,15 +1,4 @@
-export type CategoryId =
-  | 'sueter-casaco'
-  | 'camisetas-p'
-  | 'camisetas-m'
-  | 'camisetas-g'
-  | 'camisetas-gg'
-  | 'shorts-p'
-  | 'shorts-m'
-  | 'shorts-g'
-  | 'shorts-gg'
-  | 'calca-jeans'
-  | 'acessorios';
+export type CategoryId = string;
 
 export type ArtworkType =
   | 'hoodie'
@@ -38,9 +27,11 @@ export interface Product {
   size?: string;
   price: number;
   originalPrice?: number;
+  costPrice?: number;
   isFeaturedOffer?: boolean;
   isNewArrival?: boolean;
   artwork: ArtworkType;
+  customImageUrl?: string;
   primaryColor: string;
   secondaryColor?: string;
   accentLabel?: string;
@@ -56,6 +47,7 @@ export interface CategoryInfo {
   shortName: string;
   showInTopNav: boolean;
   previewProductId: string;
+  previewArtwork?: ArtworkType;
 }
 
 export interface CartItem {
@@ -66,6 +58,35 @@ export interface CartItem {
 export type DeliveryMethod = 'retirada' | 'motoboy' | 'correios' | 'transportadora';
 
 export type PaymentMethod = 'pix' | 'credito' | 'debito' | 'dinheiro';
+
+export type OrderStatus = 'Pendente' | 'Concluído' | 'Cancelado';
+
+export interface OrderItem {
+  productId: string;
+  name: string;
+  categoryId: string;
+  categoryLabel: string;
+  quantity: number;
+  unitPrice: number;
+  unitCost: number;
+}
+
+export interface Order {
+  id: string;
+  createdAt: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryMethod: DeliveryMethod;
+  paymentMethod: PaymentMethod;
+  deliveryFee: number;
+  subtotal: number;
+  total: number;
+  totalCost: number;
+  profit: number;
+  status: OrderStatus;
+  items: OrderItem[];
+  notes?: string;
+}
 
 export interface CustomerDetails {
   name: string;
@@ -85,4 +106,5 @@ export type AppRoute =
   | { view: 'search'; query: string }
   | { view: 'product'; productId: string }
   | { view: 'cart' }
-  | { view: 'checkout' };
+  | { view: 'checkout' }
+  | { view: 'admin' };

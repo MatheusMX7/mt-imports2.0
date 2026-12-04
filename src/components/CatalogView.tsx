@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { PRODUCTS, getCategoryById, getProductsByCategory } from '../data/catalog';
-import { AppRoute, Product } from '../types';
+import { AppRoute, CategoryInfo, Product } from '../types';
 import { ProductCard } from './ProductCard';
 
 type SortOption = 'recent' | 'price-asc' | 'price-desc' | 'name-asc';
@@ -11,40 +11,50 @@ interface CatalogViewProps {
     AppRoute,
     { view: 'category' | 'offers' | 'arrivals' | 'all' | 'search' }
   >;
+  categories?: CategoryInfo[];
+  products?: Product[];
   onNavigate: (route: AppRoute) => void;
+  onQuickAdd: (productId: string) => void;
 }
 
-export const CatalogView: React.FC<CatalogViewProps> = ({ route, onNavigate }) => {
+export const CatalogView: React.FC<CatalogViewProps> = ({
+  route,
+  categories,
+  products = PRODUCTS,
+  onNavigate,
+  onQuickAdd,
+}) => {
   const [sortBy, setSortBy] = useState<SortOption>('recent');
 
   const { title, baseProducts } = useMemo<{
     title: string;
     baseProducts: Product[];
   }>(() => {
+    const activeProducts = products.filter((p) => p.inStock);
     if (route.view === 'category') {
-      const cat = getCategoryById(route.categoryId);
+      const cat = getCategoryById(route.categoryId, categories);
       return {
         title: cat ? cat.name : 'Categoria',
-        baseProducts: getProductsByCategory(route.categoryId),
+        baseProducts: getProductsByCategory(route.categoryId, activeProducts),
       };
     }
     if (route.view === 'offers') {
       return {
         title: 'Em oferta',
-        baseProducts: PRODUCTS.filter((p) => p.isFeaturedOffer),
+        baseProducts: activeProducts.filter((p) => p.isFeaturedOffer),
       };
     }
     if (route.view === 'arrivals') {
       return {
         title: 'Novidades',
-        baseProducts: PRODUCTS.filter((p) => p.isNewArrival),
+        baseProducts: activeProducts.filter((p) => p.isNewArrival),
       };
     }
     if (route.view === 'search') {
       const q = route.query.trim().toLowerCase();
       return {
         title: `Resultados para "${route.query}"`,
-        baseProducts: PRODUCTS.filter(
+        baseProducts: activeProducts.filter(
           (p) =>
             p.name.toLowerCase().includes(q) ||
             p.categoryLabel.toLowerCase().includes(q) ||
@@ -54,9 +64,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ route, onNavigate }) =
     }
     return {
       title: 'Todos os produtos',
-      baseProducts: PRODUCTS,
+      baseProducts: activeProducts,
     };
-  }, [route]);
+  }, [route, categories, products]);
 
   const sortedProducts = useMemo(() => {
     const list = [...baseProducts];
@@ -131,6 +141,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({ route, onNavigate }) =
               key={product.id}
               product={product}
               onSelect={(id) => onNavigate({ view: 'product', productId: id })}
+              onQuickAdd={onQuickAdd}
             />
           ))}
         </div>

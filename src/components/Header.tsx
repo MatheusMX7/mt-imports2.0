@@ -1,17 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, Search, ShoppingCart, X } from 'lucide-react';
 import { CATEGORIES, PRODUCTS, formatBRLFull } from '../data/catalog';
-import { AppRoute, CategoryId } from '../types';
+import { AppRoute, CategoryId, CategoryInfo, Product } from '../types';
 import { BrandMark } from './BrandLogo';
 import { ProductArtwork } from './ProductArtwork';
 
 interface HeaderProps {
   route: AppRoute;
   cartCount: number;
+  categories?: CategoryInfo[];
+  products?: Product[];
   onNavigate: (route: AppRoute) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ route, cartCount, onNavigate }) => {
+export const Header: React.FC<HeaderProps> = ({
+  route,
+  cartCount,
+  categories = CATEGORIES,
+  products = PRODUCTS,
+  onNavigate,
+}) => {
   const [searchText, setSearchText] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -21,13 +29,15 @@ export const Header: React.FC<HeaderProps> = ({ route, cartCount, onNavigate }) 
   const suggestions = useMemo(() => {
     const q = searchText.trim().toLowerCase();
     if (!q) return [];
-    return PRODUCTS.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.categoryLabel.toLowerCase().includes(q) ||
-        (p.size && p.size.toLowerCase().includes(q))
-    ).slice(0, 8);
-  }, [searchText]);
+    return products
+      .filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.categoryLabel.toLowerCase().includes(q) ||
+          (p.size && p.size.toLowerCase().includes(q))
+      )
+      .slice(0, 8);
+  }, [searchText, products]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -251,7 +261,7 @@ export const Header: React.FC<HeaderProps> = ({ route, cartCount, onNavigate }) 
       >
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
           <div className="flex items-center gap-5 sm:gap-6 overflow-x-auto no-scrollbar h-11">
-            {CATEGORIES.map((cat) => {
+            {categories.map((cat) => {
               const isActive = activeCategoryId === cat.id;
               return (
                 <button
@@ -342,7 +352,7 @@ export const Header: React.FC<HeaderProps> = ({ route, cartCount, onNavigate }) 
               <div className="pt-3 pb-1 px-3 text-xs font-semibold text-neutral-400">
                 Categorias
               </div>
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"

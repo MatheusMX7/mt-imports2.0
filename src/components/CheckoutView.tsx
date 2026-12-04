@@ -575,7 +575,26 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => setSubmitted(true)}
+              onClick={() => {
+                setSubmitted(true);
+                void fetch('/api/orders', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    customerName: customer.name,
+                    customerPhone: customer.phone,
+                    deliveryMethod: delivery,
+                    paymentMethod: payment,
+                    notes: customer.notes,
+                    items: populatedItems.map((i) => ({
+                      productId: i.product.id,
+                      quantity: i.quantity,
+                    })),
+                  }),
+                }).catch(() => {
+                  // Order still sent via WhatsApp even if offline
+                });
+              }}
               className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-md bg-[#0E4D28] hover:bg-[#0A3A1E] text-white text-sm font-semibold transition-colors"
             >
               <span>Enviar pedido pelo WhatsApp</span>

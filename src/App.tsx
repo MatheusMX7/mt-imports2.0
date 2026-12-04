@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
+import { AdminApp } from './admin/AdminApp';
 import { CartView } from './components/CartView';
 import { CatalogView } from './components/CatalogView';
 import { CheckoutView } from './components/CheckoutView';
@@ -8,13 +9,23 @@ import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { IntroVidro } from './components/IntroVidro';
 import { ProductDetailView } from './components/ProductDetailView';
-import { CATEGORIES, getProductById } from './data/catalog';
-import { AppRoute, CartItem, CategoryId } from './types';
+import {
+  CATEGORIES,
+  PRODUCTS,
+  getProductById,
+  syncCatalogSnapshot,
+} from './data/catalog';
+import { AppRoute, CartItem, CategoryId, CategoryInfo, Product } from './types';
 
 const CART_STORAGE_KEY = 'mateus_imports_cart_v1';
 
-function parseHashToRoute(hash: string): AppRoute {
+function parseLocationToRoute(
+  hash: string,
+  pathname: string,
+  categories: CategoryInfo[]
+): AppRoute {
   const clean = hash.replace(/^#\/?/, '');
+  if (clean === 'admin' || pathname === '/admin') return { view: 'admin' };
   if (!clean || clean === 'home') return { view: 'home' };
   if (clean === 'ofertas') return { view: 'offers' };
   if (clean === 'novidades') return { view: 'arrivals' };
@@ -24,7 +35,7 @@ function parseHashToRoute(hash: string): AppRoute {
 
   if (clean.startsWith('categoria/')) {
     const id = clean.slice('categoria/'.length) as CategoryId;
-    if (CATEGORIES.some((c) => c.id === id)) {
+    if (categories.some((c) => c.id === id) || id) {
       return { view: 'category', categoryId: id };
     }
   }
@@ -58,6 +69,8 @@ function routeToHash(route: AppRoute): string {
       return '#/carrinho';
     case 'checkout':
       return '#/finalizar';
+    case 'admin':
+      return '#/admin';
     case 'category':
       return `#/categoria/${route.categoryId}`;
     case 'product':
@@ -68,8 +81,14 @@ function routeToHash(route: AppRoute): string {
 }
 
 export default function App() {
+  const [categories, setCategories] = useState<CategoryInfo[]>(CATEGORIES);
+  const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [route, setRoute] = useState<AppRoute>(() =>
-    parseHashToRoute(window.location.hash)
+    parseLocationToRoute(
+      window.location.hash,
+      window.location.pathname,
+      CATEGORIES
+    )
   );
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
@@ -80,7 +99,32 @@ export default function App() {
     }
   });
   const [toastProduct, setToastProduct] = useState<string | null>(null);
-  const [showIntro, setShowIntro] = useState(true);
+  const [showIntro, setShowIntro] = useState(() => {
+    const clean = window.location.hash.replace(/^#\/?/, '');
+    return clean !== 'admin' && window.location.pathname !== '/admin';
+  });
+
+  const fetchCatalog = useCallback(async () => {
+    try {
+      const res = await fetch('/api/catalog');
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        categories?: CategoryInfo[];
+        products?: Product[];
+      };
+      if (Array.isArray(data.categories) && Array.isArray(data.products)) {
+        syncCatalogSnapshot(data.categories, data.products);
+        setCategories(data.categories);
+        setProducts(data.products);
+      }
+    } catch {
+      // Keep initial catalog if offline
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchCatalog();
+  }, [fetchCatalog]);
 
   useEffect(() => {
     try {
@@ -92,14 +136,23 @@ export default function App() {
 
   useEffect(() => {
     const handleHashChange = () => {
-      setRoute(parseHashToRoute(window.location.hash));
+      setRoute(
+        parseLocationToRoute(
+          window.location.hash,
+          window.location.pathname,
+          categories
+        )
+      );
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  }, [categories]);
 
   const navigate = useCallback((nextRoute: AppRoute) => {
+    if (nextRoute.view !== 'admin' && window.location.pathname === '/admin') {
+      window.history.replaceState(null, '', '/');
+    }
     const targetHash = routeToHash(nextRoute);
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
@@ -109,27 +162,30 @@ export default function App() {
     }
   }, []);
 
-  const handleAddToCart = useCallback((productId: string, quantity: number) => {
-    setCart((prev) => {
-      const existing = prev.find((item) => item.productId === productId);
-      if (existing) {
-        return prev.map((item) =>
-          item.productId === productId
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        );
-      }
-      return [...prev, { productId, quantity }];
-    });
+  const handleAddToCart = useCallback(
+    (productId: string, quantity: number) => {
+      setCart((prev) => {
+        const existing = prev.find((item) => item.productId === productId);
+        if (existing) {
+          return prev.map((item) =>
+            item.productId === productId
+              ? { ...item, quantity: item.quantity + quantity }
+              : item
+          );
+        }
+        return [...prev, { productId, quantity }];
+      });
 
-    const product = getProductById(productId);
-    if (product) {
-      setToastProduct(product.name);
-      setTimeout(() => {
-        setToastProduct((curr) => (curr === product.name ? null : curr));
-      }, 2800);
-    }
-  }, []);
+      const product = getProductById(productId, products);
+      if (product) {
+        setToastProduct(product.name);
+        setTimeout(() => {
+          setToastProduct((curr) => (curr === product.name ? null : curr));
+        }, 2800);
+      }
+    },
+    [products]
+  );
 
   const handleUpdateQuantity = useCallback(
     (productId: string, quantity: number) => {
@@ -154,22 +210,50 @@ export default function App() {
     setCart([]);
   }, []);
 
+  if (route.view === 'admin') {
+    return (
+      <AdminApp
+        onBackToStore={() => navigate({ view: 'home' })}
+        onCatalogMutated={fetchCatalog}
+      />
+    );
+  }
+
   const totalCartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#141715]">
       {showIntro && <IntroVidro onComplete={() => setShowIntro(false)} />}
-      <Header route={route} cartCount={totalCartCount} onNavigate={navigate} />
+      <Header
+        route={route}
+        cartCount={totalCartCount}
+        categories={categories}
+        products={products}
+        onNavigate={navigate}
+      />
 
       <main className="flex-1">
-        {route.view === 'home' && <HomeView onNavigate={navigate} />}
+        {route.view === 'home' && (
+          <HomeView
+            categories={categories}
+            products={products}
+            onNavigate={navigate}
+            onQuickAdd={(id) => handleAddToCart(id, 1)}
+          />
+        )}
 
         {(route.view === 'category' ||
           route.view === 'offers' ||
           route.view === 'arrivals' ||
           route.view === 'all' ||
           route.view === 'search') && (
-          <CatalogView route={route} onNavigate={navigate} />
+          <CatalogView
+            route={route}
+            categories={categories}
+            products={products}
+            onNavigate={navigate}
+            onQuickAdd={(id) => handleAddToCart(id, 1)}
+          />
         )}
 
         {route.view === 'product' && (
@@ -199,7 +283,7 @@ export default function App() {
         )}
       </main>
 
-      <Footer onNavigate={navigate} />
+      <Footer categories={categories} onNavigate={navigate} />
 
       {/* Subtle Add-to-Cart Toast */}
       {toastProduct && (

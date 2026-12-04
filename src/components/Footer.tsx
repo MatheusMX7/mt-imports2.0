@@ -1,14 +1,18 @@
 import React from 'react';
 import { CATEGORIES, STORE_CONFIG } from '../data/catalog';
-import { AppRoute } from '../types';
+import { AppRoute, CategoryInfo } from '../types';
 import { BrandMark } from './BrandLogo';
 
 interface FooterProps {
+  categories?: CategoryInfo[];
   onNavigate: (route: AppRoute) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
-  const footerCategories = CATEGORIES.slice(0, 6);
+export const Footer: React.FC<FooterProps> = ({
+  categories = CATEGORIES,
+  onNavigate,
+}) => {
+  const footerCategories = categories.slice(0, 6);
 
   return (
     <footer className="bg-[#0A3B1E] text-white border-t border-white/10">
@@ -74,7 +78,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
           {/* Column 4: Pagamento e entrega */}
           <div className="space-y-2.5">
-            <h4 className="text-sm font-semibold text-white">Pagamento e entrega</h4>
+            <h4 className="text-sm font-semibold text-white">
+              Pagamento e entrega
+            </h4>
             <ul className="space-y-1.5 text-sm text-white/75 leading-relaxed">
               <li>PIX, cartão e dinheiro</li>
               <li>Retirada na loja, Motoboy, Correios e transportadora</li>
@@ -84,7 +90,16 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
         <div className="mt-10 pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/60">
           <p>&copy; 2026 Mateus Imports</p>
-          <p>{STORE_CONFIG.address}</p>
+          <div className="flex items-center gap-4">
+            <span>{STORE_CONFIG.address}</span>
+            <button
+              type="button"
+              onClick={() => onNavigate({ view: 'admin' })}
+              className="text-white/75 hover:text-white underline transition-colors"
+            >
+              Área Admin
+            </button>
+          </div>
         </div>
       </div>
     </footer>
